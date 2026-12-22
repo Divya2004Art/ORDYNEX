@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 import httpx
@@ -13,6 +12,10 @@ class InventoryClientError(Exception):
 
 
 class InventoryUnavailableError(InventoryClientError):
+    pass
+
+
+class InsufficientStockError(InventoryClientError):
     pass
 
 
@@ -53,6 +56,17 @@ class InventoryClient:
 
         except httpx.HTTPStatusError as exc:
             status_code = exc.response.status_code
+            error_code = None
+
+            try:
+                payload = exc.response.json()
+                error_code = payload.get("code")
+                message = payload.get(
+                    "message",
+                    exc.response.text
+                )
+            except (ValueError, AttributeError):
+                message = exc.response.text
 
             if status_code >= 500:
                 raise InventoryUnavailableError(
@@ -60,8 +74,19 @@ class InventoryClient:
                     status_code
                 ) from exc
 
+            if (
+                method == "POST"
+                and path == "/api/reservations"
+                and status_code == 409
+                and error_code == "INSUFFICIENT_STOCK"
+            ):
+                raise InsufficientStockError(
+                    message,
+                    status_code
+                ) from exc
+
             raise InventoryClientError(
-                exc.response.text,
+                message,
                 status_code
             ) from exc
 

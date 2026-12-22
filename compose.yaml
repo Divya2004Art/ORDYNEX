@@ -1,0 +1,34 @@
+services:
+  inventory-service:
+    image: ordynex-inventory:local
+    container_name: ordynex-inventory
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ordynex-postgres:5432/ordynex_inventory
+      SPRING_DATASOURCE_USERNAME: ordynex_admin
+      SPRING_DATASOURCE_PASSWORD: ${ORDYNEX_DB_PASSWORD:?Database password required}
+      ORDYNEX_DB_PASSWORD: ${ORDYNEX_DB_PASSWORD:?Database password required}
+    networks:
+      - ordynex-network
+
+  order-service:
+    image: ordynex-order:local
+    container_name: ordynex-order
+    ports:
+      - "127.0.0.1:8083:8083"
+    env_file:
+      - ./order-service-python/.env
+    environment:
+      APP_PORT: "8083"
+      DB_HOST: ordynex-postgres
+      DB_PORT: "5432"
+      INVENTORY_SERVICE_URL: http://inventory-service:8081
+    depends_on:
+      - inventory-service
+    networks:
+      - ordynex-network
+
+networks:
+  ordynex-network:
+    external: true

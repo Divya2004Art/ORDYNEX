@@ -1,9 +1,39 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
 from app.database import check_database
+from app.routers.orders import router as orders_router
+from app.services.reconciliation_worker import (
+    reconciliation_worker
+)
+
+
+logging.getLogger("ordynex.reconciliation").setLevel(
+    logging.INFO
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    stop_event = asyncio.Event()
+
+    worker_task = asyncio.create_task(
+        reconciliation_worker.run(stop_event)
+    )
+
+    try:
+        yield
+
+    finally:
+        stop_event.set()
+        await worker_task
 
 
 app = FastAPI(
@@ -12,7 +42,8 @@ app = FastAPI(
         "Distributed Order Management Service "
         "for the ORDYNEX platform"
     ),
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 
@@ -54,6 +85,6 @@ def database_health():
                 "status": "DOWN"
             }
         )
-from app.routers.orders import router as orders_router
+
 
 app.include_router(orders_router)

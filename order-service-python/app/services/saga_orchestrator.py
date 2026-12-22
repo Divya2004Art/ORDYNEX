@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.clients import (
     inventory_client,
     InventoryClientError,
-    InventoryUnavailableError
+    InventoryUnavailableError,
+    InsufficientStockError
 )
 from app.models.order import Order, OrderStatus
 from app.schemas.order import CreateOrderRequest
@@ -55,6 +56,15 @@ class SagaOrchestrator:
             )
 
             order.status = OrderStatus.RESERVED
+
+        except InsufficientStockError as error:
+
+            order.status = OrderStatus.FAILED
+            order.failure_reason = str(error)
+
+            db.commit()
+            db.refresh(order)
+            return order
 
         except (
             InventoryUnavailableError,

@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from app.clients import (
     inventory_client,
     InventoryClientError,
-    InventoryUnavailableError
+    InventoryUnavailableError,
+    InsufficientStockError
 )
 from app.models.order import Order, OrderStatus
 
@@ -99,6 +100,16 @@ class ReconciliationService:
                 raise ValueError(
                     f"Unexpected reservation status: {status}"
                 )
+        except InsufficientStockError as error:
+
+            if order.reservation_id is None:
+                order.status = OrderStatus.FAILED
+            else:
+                order.status = (
+                    OrderStatus.RECONCILIATION_REQUIRED
+                )
+
+            order.failure_reason = str(error)
 
         except (
             InventoryUnavailableError,

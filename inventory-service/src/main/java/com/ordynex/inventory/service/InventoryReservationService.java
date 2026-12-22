@@ -74,10 +74,7 @@ public class InventoryReservationService {
         // Prevent overselling
         if (inventory.getAvailableQuantity() < request.quantity()) {
 
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Insufficient available stock"
-            );
+            throw new com.ordynex.inventory.exception.InsufficientStockException();
         }
 
         inventory.setAvailableQuantity(
