@@ -2,7 +2,6 @@
 import { useState } from 'react'
 
 import {
-  Layers3,
   LayoutDashboard,
   ShoppingCart,
   Package,
@@ -31,6 +30,9 @@ import {
 } from 'recharts'
 
 import { useDashboard } from './hooks/useDashboard'
+import OrdersPanel from './components/OrdersPanel'
+import InventoryPanel from './components/InventoryPanel'
+import SagaRecovery from './components/SagaRecovery'
 
 import './App.css'
 
@@ -417,7 +419,7 @@ function Overview({ dashboard }) {
         </div>
 
         <div className="banner-symbol">
-          <Layers3 size={100} strokeWidth={1} />
+          <img src="/ordynex-logo.svg" alt="ORDYNEX" width={120} height={120} />
         </div>
       </section>
 
@@ -628,7 +630,7 @@ function App() {
       >
         <div className="brand">
           <div className="brand-icon">
-            <Layers3 size={28} />
+            <img src="/ordynex-logo.svg" alt="ORDYNEX" width={48} height={48} />
           </div>
 
           <div>
@@ -729,17 +731,27 @@ function App() {
         {/* PAGE NAVIGATION */}
 
         <div className="page-content">
-          {activePage === 'Overview' ? (
-            <Overview dashboard={dashboard} />
-          ) : activePage === 'System Health' ? (
-            <SystemHealth health={dashboard.health} />
-          ) : activePage === 'API Explorer' ? (
-            <ApiExplorer />
-          ) : (
-            <ModulePlaceholder name={activePage} />
-          )}
-        </div>
 
+  <div hidden={activePage !== 'Orders'}>
+    <OrdersPanel dashboard={dashboard} />
+  </div>
+
+  {activePage === 'Orders' ? null
+    : activePage === 'Saga Recovery' ? (
+      <SagaRecovery dashboard={dashboard} />
+    ) : activePage === 'Inventory' ? (
+      <InventoryPanel />
+    ) : activePage === 'Overview' ? (
+      <Overview dashboard={dashboard} />
+    ) : activePage === 'System Health' ? (
+      <SystemHealth health={dashboard.health} />
+    ) : activePage === 'API Explorer' ? (
+      <ApiExplorer />
+    ) : (
+      <ModulePlaceholder name={activePage} />
+    )}
+
+</div>
         <footer className="main-footer">
           <span>
             ORDYNEX · Distributed Operations Platform
@@ -747,6 +759,7 @@ function App() {
 
           <span>Development Build</span>
         </footer>
+
       </main>
     </div>
   )

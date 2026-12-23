@@ -104,3 +104,29 @@ export async function getOrderHealth() {
     reachable: Boolean(response.data?.openapi),
   }
 }
+// Retrieve all inventory products
+export async function getInventory() {
+  const response = await inventoryClient.get('/api/inventory')
+
+  const data = response.data
+
+  if (Array.isArray(data)) {
+    return data
+  }
+
+  if (Array.isArray(data?.value)) {
+    return data.value
+  }
+
+  throw new Error('Unexpected inventory response format')
+}
+
+// Register a new inventory product
+export async function createInventory(payload) {
+  const response = await inventoryClient.post(
+    '/api/inventory',
+    payload
+  )
+
+  return response.data
+}
