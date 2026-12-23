@@ -1,0 +1,98 @@
+name: ordynex-demo
+
+x-order-environment: &order-environment
+  APP_PORT: "8083"
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: ordynex_orders
+  DB_USER: ordynex_admin
+  DB_PASSWORD: ${ORDYNEX_DEMO_DB_PASSWORD:?Demo password required}
+  INVENTORY_SERVICE_URL: http://inventory-service:8081
+
+services:
+
+  postgres:
+    image: postgres:16
+
+    environment:
+      POSTGRES_USER: ordynex_admin
+      POSTGRES_PASSWORD: ${ORDYNEX_DEMO_DB_PASSWORD:?Demo password required}
+      POSTGRES_DB: ordynex_inventory
+
+    volumes:
+      - demo-postgres-data:/var/lib/postgresql/data
+      - ./deploy/demo/init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ordynex_admin", "-d", "ordynex_inventory"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  inventory-service:
+    build:
+      context: ./inventory-service
+
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ordynex_inventory
+      SPRING_DATASOURCE_USERNAME: ordynex_admin
+      SPRING_DATASOURCE_PASSWORD: ${ORDYNEX_DEMO_DB_PASSWORD:?Demo password required}
+      ORDYNEX_DB_PASSWORD: ${ORDYNEX_DEMO_DB_PASSWORD:?Demo password required}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  order-migrations:
+    build:
+      context: ./order-service-python
+
+    environment: *order-environment
+
+    command: ["alembic", "upgrade", "head"]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: ./order-service-python
+
+    environment: *order-environment
+
+    depends_on:
+      order-migrations:
+        condition: service_completed_successfully
+      inventory-service:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8083/health/db', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 15
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+
+    ports:
+      - "127.0.0.1:5174:80"
+
+    depends_on:
+      inventory-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+
+volumes:
+  demo-postgres-data:
