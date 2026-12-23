@@ -18,7 +18,7 @@ Saga orchestration and failure recovery.
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge)
 ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=for-the-badge)
 
-**Project Status: Locally Functional | Cloud Deployment Planned**
+**Project Status: Functional Portfolio Release | Docker Deployment Verified | Cloud Hosting Pending**
 
 </div>
 
@@ -356,6 +356,60 @@ test coverage.
 
 ---
 
+### Automated Regression Test Suite
+
+The isolated Docker demo environment was used to validate the following
+automated test scenarios:
+
+| Test Scenario | Result |
+| --- | --- |
+| Service health | Passed |
+| Successful order processing | Passed |
+| Insufficient inventory | Passed |
+| Nonexistent inventory product | Passed |
+| Concurrent duplicate order requests | Passed |
+| Concurrent overselling prevention | Passed |
+| Idempotency-key conflict handling | Passed |
+| Automatic Saga recovery after a service outage | Passed |
+| Recovery of a stale pending order | Passed |
+| Recovery after an existing inventory confirmation | Passed |
+
+**Observed result: 10 automated tests passed across three test suites.**
+
+Run these tests only against the isolated, writable demo environment:
+
+```powershell
+python .\tests\test_integration.py
+
+python .\tests\test_recovery.py
+
+python .\tests\test_stale_recovery.py
+```
+
+These tests create test records. The recovery tests deliberately interrupt
+services or introduce controlled transaction states and should not be
+executed against production systems.
+
+### Access-Control Validation
+
+The public read-only gateway was tested with successful order and inventory
+read requests and rejected order and inventory creation requests.
+
+The dashboard was also verified to display its read-only notice and hide
+order creation controls.
+
+### Repository Security Validation
+
+Credential files are excluded from Git.
+
+A local Gitleaks scan of 11 commits completed with no detected secrets
+before the final documentation update.
+
+This result represents an automated credential scan, not a comprehensive
+application security audit.
+
+---
+
 ## Observability
 
 ORDYNEX provides operational visibility through:
@@ -409,6 +463,138 @@ ORDYNEX/
 ├── start-ordynex.ps1
 └── README.md
 ```
+
+---
+
+## Portable Docker Deployment
+
+ORDYNEX supports an isolated Docker Compose environment that provisions
+PostgreSQL, the Inventory Service, the Order Service, database migrations,
+and the React dashboard behind an Nginx reverse proxy.
+
+This environment is separated from the original development environment
+and uses its own database volume.
+
+### Quick Start
+
+Prerequisites:
+
+- Git
+- Docker Desktop with Docker Compose
+- PowerShell
+
+From the repository root:
+
+```powershell
+.\start-demo.ps1
+```
+
+Open the dashboard at:
+
+http://localhost:5174
+
+The startup process provisions the demo database, builds service images,
+applies database migrations, and starts the dashboard.
+
+The default demo deployment is intended for local development and testing.
+
+### Deployment Modes
+
+| Mode | Authentication | Data Modification |
+| --- | --- | --- |
+| Local development/demo | None | Enabled |
+| Protected demo | HTTP Basic Authentication | Enabled |
+| Public read-only demo | None | Blocked at the gateway |
+
+The protected and read-only overlays are alternative configurations of
+the same demo deployment, not simultaneously exposed environments.
+
+### Public Read-Only Demo
+
+After starting the demo infrastructure:
+
+```powershell
+docker compose `
+    -f compose.demo.yaml `
+    -f compose.readonly.yaml `
+    --env-file deploy/demo/.env `
+    up -d --no-deps --force-recreate frontend
+```
+
+The read-only gateway restricts access to approved read endpoints.
+
+The frontend displays a Public Read-Only Demo notice and hides order
+creation, product registration, and manual reconciliation controls.
+
+Visitors can browse:
+
+- Operations analytics
+- Order transactions
+- Inventory records
+- Saga recovery records
+- Service availability
+
+Access restrictions are enforced by Nginx rather than relying solely
+on hidden frontend controls.
+
+### Protected Demo
+
+Create a local `.htpasswd` file for the reviewer account before enabling
+this mode. The credential file must remain outside Git.
+
+```powershell
+$authDirectory = (Resolve-Path ".\deploy\demo").Path
+
+docker run --rm -it `
+    --mount "type=bind,source=$authDirectory,target=/auth" `
+    httpd:2.4-alpine `
+    htpasswd -cB /auth/.htpasswd reviewer
+```
+
+The command prompts for a password. The `-c` option creates or replaces
+the credential file, so use it only when initializing that file.
+
+Activate protected mode:
+
+```powershell
+docker compose `
+    -f compose.demo.yaml `
+    -f compose.protected.yaml `
+    --env-file deploy/demo/.env `
+    up -d --no-deps --force-recreate frontend
+```
+
+Protected mode is intended for authorized demonstrations in a controlled
+environment. Internet-facing authentication requires HTTPS.
+
+### Stop the Demo
+
+```powershell
+docker compose `
+    -f compose.demo.yaml `
+    --env-file deploy/demo/.env `
+    down
+```
+
+The named database volume persists across ordinary container restarts
+and shutdowns.
+
+### Deployment Files
+
+| File | Purpose |
+| --- | --- |
+| `compose.demo.yaml` | Isolated application infrastructure |
+| `compose.protected.yaml` | Password-protected gateway configuration |
+| `compose.readonly.yaml` | Public read-only gateway configuration |
+| `start-demo.ps1` | Automated local demo startup |
+| `deploy/demo/init.sql` | Database initialization |
+| `frontend/Dockerfile` | Frontend container build |
+| `frontend/nginx.conf` | Reverse proxy configuration |
+| `deploy/demo/nginx.readonly.conf` | Read-only endpoint restrictions |
+| `deploy/demo/nginx.protected.conf` | Basic authentication configuration |
+
+The local demo uses port 5174. Cloud deployment and a publicly reachable
+HTTPS URL are not included in the currently verified release.
 
 ---
 
@@ -480,7 +666,7 @@ the orders database before first use.
 The existing Compose configuration assumes the external PostgreSQL
 container and Docker network have already been provisioned.
 
-Fresh-clone database bootstrap automation is a future improvement.
+Fresh-clone database provisioning is now supported through the isolated Docker demo deployment described above.
 
 ---
 
@@ -539,20 +725,34 @@ without requiring a distributed two-phase commit protocol.
 
 ## Known Limitations and Roadmap
 
-- Improve permanent-error classification for nonexistent SKUs.
-- Recover stale PENDING orders after unexpected process termination.
-- Persist frontend retry keys across browser reloads.
-- Add dashboard pagination beyond the current loaded order limit.
-- Expand automated integration and fault-injection test coverage.
-- Automate database provisioning for fresh installations.
-- Add authentication and role-based authorization.
-- Add rate limiting and restricted public API access.
-- Add distributed tracing.
-- Improve production container configuration.
-- Deploy to a cloud environment.
+ORDYNEX is a functional engineering portfolio project demonstrating
+distributed transaction management and failure recovery.
 
-ORDYNEX is a locally functional engineering project and is not
-represented as a production-ready commercial system.
+The following limitations remain:
+
+- Cloud hosting and a publicly reachable HTTPS endpoint are pending.
+- HTTP Basic Authentication is intended for controlled demonstrations,
+  not enterprise identity management.
+- Fine-grained role-based authorization is not implemented.
+- The reconciliation worker uses in-memory retry tracking.
+- Horizontal scalability and high-availability infrastructure have
+  not been independently validated.
+- Comprehensive load testing and production security auditing remain
+  outside the current release scope.
+- Frontend bundle optimization through lazy loading and code splitting
+  remains a future improvement.
+
+Potential future enhancements include:
+
+- Continuous integration and deployment pipelines.
+- Persistent reconciliation retry tracking.
+- Centralized monitoring, structured logging, and distributed tracing.
+- Advanced authentication and role-based authorization.
+- Cloud-native deployment and infrastructure automation.
+- Performance benchmarking under sustained traffic.
+
+The current release focuses on correctness, consistency, idempotency,
+recoverability, and reproducible local deployment.
 
 ---
 
