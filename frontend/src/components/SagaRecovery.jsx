@@ -348,9 +348,7 @@ export default function SagaRecovery({ dashboard }) {
                         <button
                           className="orders-button secondary"
                           disabled={Boolean(processingId)}
-                          onClick={() =>
-                            handleReconcile(order)
-                          }
+                          data-ordynex-mutation="true" onClick={() => handleReconcile(order)}
                         >
                           <RefreshCw
                             size={15}

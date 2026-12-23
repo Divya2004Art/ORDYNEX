@@ -731,6 +731,16 @@ function App() {
         {/* PAGE NAVIGATION */}
 
         <div className="page-content">
+          <div className="ordynex-readonly-banner" role="status">
+            <div>
+              <strong>Public Read-Only Demo</strong>
+              <p>
+                Explore orders, inventory and distributed transactions.
+                Modification controls are disabled.
+              </p>
+            </div>
+            <span>VIEW ONLY</span>
+          </div>
 
   <div hidden={activePage !== 'Orders'}>
     <OrdersPanel dashboard={dashboard} />

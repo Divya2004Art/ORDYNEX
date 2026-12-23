@@ -23,3 +23,5 @@ target/
 
 # Logs
 *.log
+
+deploy/demo/.htpasswd

@@ -314,7 +314,7 @@ export default function OrdersPanel({ dashboard }) {
         })}
       </div>
 
-      <section className="orders-card">
+      <section className="orders-card" data-ordynex-mutation="true">
 
         <div className="orders-card-heading">
           <Package size={21} />
@@ -581,7 +581,7 @@ export default function OrdersPanel({ dashboard }) {
           {selectedOrder.status === 'RECONCILIATION_REQUIRED' && (
             <button
               className="orders-button primary"
-              onClick={() => handleReconcile(selectedOrder.id)}
+              data-ordynex-mutation="true" onClick={() => handleReconcile(selectedOrder.id)}
               disabled={reconciling || submitting}
             >
               <RefreshCw

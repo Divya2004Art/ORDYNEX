@@ -289,7 +289,7 @@ export default function InventoryPanel() {
         </div>
       )}
 
-      <section className="orders-card">
+      <section className="orders-card" data-ordynex-mutation="true">
 
         <div className="orders-card-heading">
           <Package size={21} />
