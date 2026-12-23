@@ -9,6 +9,7 @@ from app.clients import (
     InventoryUnavailableError,
     InsufficientStockError
 )
+from app.clients.inventory_client import ProductNotFoundError
 from app.models.order import Order, OrderStatus
 from app.schemas.order import CreateOrderRequest
 from app.services.order_service import OrderService
@@ -57,7 +58,7 @@ class SagaOrchestrator:
 
             order.status = OrderStatus.RESERVED
 
-        except InsufficientStockError as error:
+        except (InsufficientStockError, ProductNotFoundError) as error:
 
             order.status = OrderStatus.FAILED
             order.failure_reason = str(error)

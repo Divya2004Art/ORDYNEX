@@ -19,6 +19,10 @@ class InsufficientStockError(InventoryClientError):
     pass
 
 
+class ProductNotFoundError(InventoryClientError):
+    pass
+
+
 class InventoryClient:
 
     def __init__(self):
@@ -81,6 +85,17 @@ class InventoryClient:
                 and error_code == "INSUFFICIENT_STOCK"
             ):
                 raise InsufficientStockError(
+                    message,
+                    status_code
+                ) from exc
+
+            if (
+                method == "POST"
+                and path == "/api/reservations"
+                and status_code == 404
+                and error_code == "PRODUCT_NOT_FOUND"
+            ):
+                raise ProductNotFoundError(
                     message,
                     status_code
                 ) from exc

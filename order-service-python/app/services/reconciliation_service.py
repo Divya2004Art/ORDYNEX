@@ -10,6 +10,7 @@ from app.clients import (
     InventoryUnavailableError,
     InsufficientStockError
 )
+from app.clients.inventory_client import ProductNotFoundError
 from app.models.order import Order, OrderStatus
 
 
@@ -100,7 +101,7 @@ class ReconciliationService:
                 raise ValueError(
                     f"Unexpected reservation status: {status}"
                 )
-        except InsufficientStockError as error:
+        except (InsufficientStockError, ProductNotFoundError) as error:
 
             if order.reservation_id is None:
                 order.status = OrderStatus.FAILED

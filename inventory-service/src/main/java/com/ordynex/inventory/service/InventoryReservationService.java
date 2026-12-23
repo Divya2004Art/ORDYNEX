@@ -169,10 +169,7 @@ public class InventoryReservationService {
     private Inventory lockInventory(String sku) {
 
         return inventoryRepository.findBySkuForUpdate(sku)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Product not found"
-            ));
+            .orElseThrow(() -> new com.ordynex.inventory.exception.ProductNotFoundException());
     }
 
     private InventoryReservation findReservation(
