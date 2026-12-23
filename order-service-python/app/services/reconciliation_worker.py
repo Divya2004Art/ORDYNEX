@@ -2,12 +2,14 @@ import asyncio
 import logging
 import time
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from app.database import SessionLocal
 from app.models.order import Order, OrderStatus
 from app.services.reconciliation_service import (
-    ReconciliationService
+    ReconciliationService,
+    STALE_ORDER_STATUSES,
+    stale_cutoff,
 )
 
 
@@ -31,8 +33,14 @@ class ReconciliationWorker:
             order_ids = db.scalars(
                 select(Order.id)
                 .where(
-                    Order.status ==
-                    OrderStatus.RECONCILIATION_REQUIRED
+                    or_(
+                        Order.status ==
+                        OrderStatus.RECONCILIATION_REQUIRED,
+                        and_(
+                            Order.status.in_(STALE_ORDER_STATUSES),
+                            Order.updated_at <= stale_cutoff()
+                        )
+                    )
                 )
                 .order_by(Order.created_at)
             ).all()

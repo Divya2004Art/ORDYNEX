@@ -1,4 +1,5 @@
 
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -12,6 +13,30 @@ from app.clients import (
 )
 from app.clients.inventory_client import ProductNotFoundError
 from app.models.order import Order, OrderStatus
+
+
+STALE_ORDER_SECONDS = 60
+
+STALE_ORDER_STATUSES = (
+    OrderStatus.PENDING,
+    OrderStatus.RESERVED,
+)
+
+
+def stale_cutoff():
+    return datetime.now(timezone.utc) - timedelta(
+        seconds=STALE_ORDER_SECONDS
+    )
+
+
+def is_reconciliation_candidate(order):
+    if order.status == OrderStatus.RECONCILIATION_REQUIRED:
+        return True
+
+    return (
+        order.status in STALE_ORDER_STATUSES
+        and order.updated_at <= stale_cutoff()
+    )
 
 
 class ReconciliationService:
@@ -36,7 +61,7 @@ class ReconciliationService:
             return None
 
         # Do not process completed orders again.
-        if order.status != OrderStatus.RECONCILIATION_REQUIRED:
+        if not is_reconciliation_candidate(order):
             db.commit()
             db.refresh(order)
             return order
